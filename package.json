@@ -4,6 +4,7 @@
   "description": "Program Kalkulator Harga Pokok Produk berbasis TypeScript untuk menghitung biaya produksi, HPP per produk, dan harga jual berdasarkan keuntungan yang diinginkan, dilengkapi validasi input dan pembulatan harga jual ke kelipatan Rp500.",
   "main": "index.js",
   "scripts": {
+    "start": "tsc && node dist/index.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {
