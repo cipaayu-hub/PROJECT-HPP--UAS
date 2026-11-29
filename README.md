@@ -1,5 +1,5 @@
 # PROJECT-UAS
-Program Kalkulator Harga Pokok Produk berbasis TypeScript untuk menghitung biaya produksi, HPP per produk, dan harga jual berdasarkan keuntungan yang diinginkan, dilengkapi validasi input dan pembulatan harga jual ke kelipatan Rp500.
+Kalkulator Harga Pokok Produk ini merupakan aplikasi berbasis terminal yang dikembangkan dengan TypeScript. Aplikasi ini memudahkan pengguna dalam menghitung pengeluaran untuk bahan atau komponen yang terpakai, jumlah bahan yang tersisa, biaya tidak terduga, keseluruhan biaya produksi, HPP setiap unit produk, serta harga jual sesuai persentase keuntungan yang diinginkan. Aplikasi ini juga memeriksa kevalidan data yang dimasukkan dan membulatkan harga jual ke atas hingga kelipatan Rp500 terdekat.
 
 ## Daftar Anggota Kelompok
 
