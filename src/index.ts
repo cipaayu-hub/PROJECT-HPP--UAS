@@ -1,3 +1,4 @@
+
 import * as readline from "readline";
 
 // Membuat antarmuka untuk input dan output terminal.
@@ -223,6 +224,7 @@ async function tambahProduk(): Promise<void> {
 
     let tambahKomponen = true;
 
+    // Memulai proses input komponen.
     while (tambahKomponen) {
         console.log("\n--- Input Bahan atau Komponen ---");
 
@@ -358,11 +360,7 @@ async function tambahProduk(): Promise<void> {
     while (!metodeBiayaValid) {
         metodeBiaya = await inputAngka("Pilih metode (1/2/3): ");
 
-        if (
-            metodeBiaya === 1 ||
-            metodeBiaya === 2 ||
-            metodeBiaya === 3
-        ) {
+        if (metodeBiaya === 1 || metodeBiaya === 2 || metodeBiaya === 3) {
             metodeBiayaValid = true;
         } else {
             console.log("Pilihan tidak valid. Pilih 1, 2, atau 3.");
@@ -461,10 +459,11 @@ async function tambahProduk(): Promise<void> {
     // Menghitung HPP per produk.
     const hppPerProduk = totalBiayaProduksi / jumlahProduksi;
 
-    // Menghitung harga jual.
+    // Menghitung harga jual sebelum pembulatan.
     const hargaSebelumPembulatan =
         hppPerProduk * (1 + keuntungan / 100);
 
+    // Menghitung harga jual dengan pembulatan ke atas.
     const hargaJual = hitungHargaJual(hppPerProduk, keuntungan);
 
     // Membuat objek produk beserta seluruh hasil perhitungan.
@@ -737,22 +736,27 @@ async function menuUtama(): Promise<void> {
 
         switch (pilihan) {
             case "1":
+                // Menjalankan proses Create.
                 await tambahProduk();
                 break;
 
             case "2":
+                // Menjalankan proses Read.
                 tampilkanDaftarProduk();
                 break;
 
             case "3":
+                // Menjalankan proses Update.
                 await ubahDataProduk();
                 break;
 
             case "4":
+                // Menjalankan proses Delete.
                 await hapusDataProduk();
                 break;
 
             case "5":
+                // Menjalankan proses Search.
                 await cariProduk();
                 break;
 
