@@ -1,23 +1,24 @@
-import * as readline from "readline"; // Mengimpor modul untuk membaca input dari terminal.
+import * as readline from "readline";
 
 // Membuat antarmuka untuk input dan output terminal.
 const rl = readline.createInterface({
-    input: process.stdin, // Menentukan sumber input dari keyboard.
-    output: process.stdout, // Menentukan tempat menampilkan output.
+    input: process.stdin,
+    output: process.stdout,
 });
 
 // Menyimpan rincian setiap bahan atau komponen.
 type Komponen = {
-    nama: string; // Menyimpan nama komponen.
-    jumlahPakai: number; // Menyimpan jumlah komponen yang digunakan.
-    satuanPakai: string; // Menyimpan satuan pemakaian.
-    biaya: number; // Menyimpan biaya komponen yang digunakan.
-    sisa: number; // Menyimpan jumlah komponen yang tersisa.
-    satuanSisa: string; // Menyimpan satuan sisa komponen.
+    nama: string;
+    jumlahPakai: number;
+    satuanPakai: string;
+    biaya: number;
+    sisa: number;
+    satuanSisa: string;
 };
 
 // Menyimpan data setiap produk.
 type Produk = {
+    id: string;
     nama: string;
     daftarKomponen: Komponen[];
     totalBiayaKomponen: number;
@@ -27,16 +28,26 @@ type Produk = {
     keuntungan: number;
     hppPerProduk: number;
     hargaJual: number;
+    aktif: boolean;
 };
 
 // Menyimpan seluruh produk selama program berjalan.
 const daftarProduk: Produk[] = [];
 
-// Menyimpan seluruh komponen yang dimasukkan pengguna.
-const daftarKomponen: Komponen[] = [];
+// Menentukan nomor ID produk berikutnya.
+let nomorProdukBerikutnya = 1;
 
-// Menyimpan total biaya komponen yang sudah digunakan.
-let totalBiayaKomponen = 0;
+// Membuat ID produk secara otomatis.
+function buatIdProduk(): string {
+    let id = "";
+
+    do {
+        id = `PRD-${String(nomorProdukBerikutnya).padStart(3, "0")}`;
+        nomorProdukBerikutnya++;
+    } while (daftarProduk.some(produk => produk.id === id));
+
+    return id;
+}
 
 // Fungsi untuk meminta input teks dari pengguna.
 async function tanya(pertanyaan: string): Promise<string> {
@@ -50,7 +61,7 @@ async function tanya(pertanyaan: string): Promise<string> {
 // Fungsi untuk meminta input angka yang valid.
 async function inputAngka(pertanyaan: string): Promise<number> {
     let angka = 0;
-    let valid: boolean = false;
+    let valid = false;
 
     while (!valid) {
         const jawaban = await tanya(pertanyaan);
@@ -66,10 +77,10 @@ async function inputAngka(pertanyaan: string): Promise<number> {
     return angka;
 }
 
-// Fungsi untuk meminta angka yang lebih besar dari nol.
+// Fungsi untuk meminta angka lebih besar dari nol.
 async function inputPositif(pertanyaan: string): Promise<number> {
     let angka = 0;
-    let valid: boolean = false;
+    let valid = false;
 
     while (!valid) {
         angka = await inputAngka(pertanyaan);
@@ -87,7 +98,7 @@ async function inputPositif(pertanyaan: string): Promise<number> {
 // Fungsi untuk meminta biaya yang boleh bernilai nol.
 async function inputBiaya(pertanyaan: string): Promise<number> {
     let biaya = -1;
-    let valid: boolean = false;
+    let valid = false;
 
     while (!valid) {
         biaya = await inputAngka(pertanyaan);
@@ -137,7 +148,7 @@ async function inputJumlahSatuan(
 ): Promise<{ jumlah: number; satuan: string }> {
     let jumlah = 0;
     let satuan = "";
-    let valid: boolean = false;
+    let valid = false;
 
     while (!valid) {
         const jawaban = (await tanya(pertanyaan)).toLowerCase();
@@ -170,63 +181,113 @@ function formatJumlah(jumlah: number, satuan: string): string {
     return `${Number(jumlah.toFixed(3))} ${satuan}`;
 }
 
-// Fungsi utama yang menjalankan seluruh proses kalkulator HPP.
-async function main(): Promise<void> {
+// ==================================================
+// FUNGSI CREATE / TAMBAH PRODUK
+// ==================================================
+
+async function tambahProduk(): Promise<void> {
+    console.log("\n================================================");
+    console.log("              TAMBAH PRODUK");
     console.log("================================================");
-    console.log("          KALKULATOR HARGA POKOK PRODUK");
-    console.log("================================================");
 
-    const namaProduk = await tanya("Nama produk: ");
+    // Meminta nama produk dan menolak input kosong.
+    let namaProduk = "";
 
-    let tambahKomponen: boolean = true;
+    while (namaProduk.trim() === "") {
+        namaProduk = await tanya("Nama produk: ");
 
+        if (namaProduk.trim() === "") {
+            console.log("Nama produk tidak boleh kosong.");
+        }
+    }
+
+    // Membuat ID produk secara otomatis.
+    const idProduk = buatIdProduk();
+
+    // Menyimpan komponen khusus untuk produk ini.
+    const daftarKomponen: Komponen[] = [];
+
+    // Menghitung total biaya komponen produk ini.
+    let totalBiayaKomponen = 0;
+
+    let tambahKomponen = true;
+
+    // Memulai proses input komponen.
     while (tambahKomponen) {
         console.log("\n--- Input Bahan atau Komponen ---");
 
         let nama = await tanya("Nama bahan/komponen: ");
         const hargaBeli = await inputPositif("Harga pembelian total (Rp): ");
-        const dataBeli = await inputJumlahSatuan("Jumlah yang dibeli (contoh: 3 kg atau 50 pcs): ");
-        let dataPakai = await inputJumlahSatuan("Jumlah yang digunakan (contoh: 300 g atau 4 pcs): ");
 
-        let dataKomponenValid: boolean = false;
+        const dataBeli = await inputJumlahSatuan(
+            "Jumlah yang dibeli (contoh: 3 kg atau 50 pcs): "
+        );
 
+        let dataPakai = await inputJumlahSatuan(
+            "Jumlah yang digunakan (contoh: 300 g atau 4 pcs): "
+        );
+
+        let dataKomponenValid = false;
+
+        // Memvalidasi nama, satuan, dan jumlah komponen.
         while (!dataKomponenValid) {
-            if (kelompokSatuan(dataBeli.satuan) !== kelompokSatuan(dataPakai.satuan)) {
-                console.log("Satuan pembelian dan pemakaian harus sejenis.");
-                dataPakai = await inputJumlahSatuan("Masukkan ulang jumlah yang digunakan: ");
-            } else {
-                const jumlahBeliDasar = konversiSatuan(dataBeli.jumlah, dataBeli.satuan);
-                const jumlahPakaiDasar = konversiSatuan(dataPakai.jumlah, dataPakai.satuan);
+            if (nama.trim() === "") {
+                console.log("Nama bahan/komponen tidak boleh kosong.");
+                nama = await tanya("Masukkan nama bahan/komponen: ");
+                continue;
+            }
 
-                // Seleksi kondisi bertingkat tiga: jumlah, harga, lalu nama komponen.
-                if (jumlahPakaiDasar <= jumlahBeliDasar) {
-                    if (hargaBeli > 0 && jumlahBeliDasar > 0) {
-                        if (nama.trim() !== "") {
-                            dataKomponenValid = true;
-                        } else {
-                            console.log("Nama bahan/komponen tidak boleh kosong.");
-                            nama = await tanya("Masukkan nama bahan/komponen: ");
-                        }
-                    } else {
-                        console.log("Harga dan jumlah pembelian harus lebih besar dari 0.");
-                        dataKomponenValid = false;
-                    }
-                } else {
-                    console.log("Jumlah yang digunakan melebihi jumlah yang dibeli.");
-                    dataPakai = await inputJumlahSatuan("Masukkan ulang jumlah yang digunakan: ");
-                }
+            if (
+                kelompokSatuan(dataBeli.satuan) !==
+                kelompokSatuan(dataPakai.satuan)
+            ) {
+                console.log("Satuan pembelian dan pemakaian harus sejenis.");
+
+                dataPakai = await inputJumlahSatuan(
+                    "Masukkan ulang jumlah yang digunakan: "
+                );
+                continue;
+            }
+
+            const jumlahBeliDasar = konversiSatuan(
+                dataBeli.jumlah,
+                dataBeli.satuan
+            );
+
+            const jumlahPakaiDasar = konversiSatuan(
+                dataPakai.jumlah,
+                dataPakai.satuan
+            );
+
+            if (jumlahPakaiDasar <= jumlahBeliDasar) {
+                dataKomponenValid = true;
+            } else {
+                console.log("Jumlah yang digunakan melebihi jumlah yang dibeli.");
+
+                dataPakai = await inputJumlahSatuan(
+                    "Masukkan ulang jumlah yang digunakan: "
+                );
             }
         }
 
-        const jumlahBeliDasar = konversiSatuan(dataBeli.jumlah, dataBeli.satuan);
-        const jumlahPakaiDasar = konversiSatuan(dataPakai.jumlah, dataPakai.satuan);
+        // Mengubah jumlah pembelian dan pemakaian ke satuan dasar.
+        const jumlahBeliDasar = konversiSatuan(
+            dataBeli.jumlah,
+            dataBeli.satuan
+        );
 
+        const jumlahPakaiDasar = konversiSatuan(
+            dataPakai.jumlah,
+            dataPakai.satuan
+        );
+
+        // Menghitung biaya komponen yang digunakan.
         let biayaTerpakai = hargaBeli;
         biayaTerpakai *= jumlahPakaiDasar;
         biayaTerpakai /= jumlahBeliDasar;
 
-        let sisaDasar = jumlahBeliDasar;
-        sisaDasar -= jumlahPakaiDasar;
+        // Menghitung sisa komponen.
+        let sisaDasar = jumlahBeliDasar - jumlahPakaiDasar;
 
         if (sisaDasar < 0) {
             sisaDasar = 0;
@@ -238,10 +299,12 @@ async function main(): Promise<void> {
             sisa = sisaDasar / 1000;
         }
 
+        // Menambahkan biaya komponen ke total biaya.
         totalBiayaKomponen += biayaTerpakai;
 
+        // Menyimpan komponen ke dalam daftar komponen produk.
         daftarKomponen.push({
-            nama: nama,
+            nama: nama.trim(),
             jumlahPakai: dataPakai.jumlah,
             satuanPakai: dataPakai.satuan,
             biaya: biayaTerpakai,
@@ -249,14 +312,17 @@ async function main(): Promise<void> {
             satuanSisa: dataBeli.satuan,
         });
 
-        console.log(`\nBiaya komponen digunakan: ${rupiah(biayaTerpakai)}`);
+        console.log(`Biaya komponen digunakan: ${rupiah(biayaTerpakai)}`);
         console.log(`Sisa komponen: ${formatJumlah(sisa, dataBeli.satuan)}`);
 
+        // Memastikan pilihan pengguna valid.
         let jawabanLanjut = "";
-        let pilihanLanjutValid: boolean = false;
+        let pilihanLanjutValid = false;
 
         while (!pilihanLanjutValid) {
-            jawabanLanjut = (await tanya("Tambah bahan/komponen lain? (y/n): ")).toLowerCase();
+            jawabanLanjut = (
+                await tanya("Tambah bahan/komponen lain? (y/n): ")
+            ).toLowerCase();
 
             if (jawabanLanjut === "y" || jawabanLanjut === "n") {
                 pilihanLanjutValid = true;
@@ -270,18 +336,23 @@ async function main(): Promise<void> {
         }
     }
 
+    // Meminta biaya tak terduga.
     console.log("\n--- Biaya Tak Terduga ---");
     console.log("1. Masukkan nominal biaya");
     console.log("2. Masukkan persentase dari biaya komponen");
     console.log("3. Tidak ada biaya tak terduga");
 
-    let metodeBiayaValid: boolean = false;
+    let metodeBiayaValid = false;
     let metodeBiaya = 0;
 
     while (!metodeBiayaValid) {
         metodeBiaya = await inputAngka("Pilih metode (1/2/3): ");
 
-        if (metodeBiaya === 1 || metodeBiaya === 2 || metodeBiaya === 3) {
+        if (
+            metodeBiaya === 1 ||
+            metodeBiaya === 2 ||
+            metodeBiaya === 3
+        ) {
             metodeBiayaValid = true;
         } else {
             console.log("Pilihan tidak valid. Pilih 1, 2, atau 3.");
@@ -292,11 +363,16 @@ async function main(): Promise<void> {
 
     switch (metodeBiaya) {
         case 1:
-            biayaTakTerduga = await inputBiaya("Nominal biaya tak terduga (Rp): ");
+            biayaTakTerduga = await inputBiaya(
+                "Nominal biaya tak terduga (Rp): "
+            );
             break;
 
         case 2: {
-            const persentase = await inputBiaya("Persentase biaya tak terduga (contoh: 10 untuk 10%): ");
+            const persentase = await inputBiaya(
+                "Persentase biaya tak terduga (contoh: 10 untuk 10%): "
+            );
+
             biayaTakTerduga = totalBiayaKomponen * (persentase / 100);
             break;
         }
@@ -310,21 +386,41 @@ async function main(): Promise<void> {
             break;
     }
 
-    const jumlahProduksi = await inputPositif("Jumlah produk yang dihasilkan dalam satu batch: ");
-    const satuanProduksi = await tanya("Satuan hasil produk (contoh: porsi/potong/bungkus/botol): ");
+    // Meminta jumlah produksi.
+    const jumlahProduksi = await inputPositif(
+        "Jumlah produk yang dihasilkan dalam satu batch: "
+    );
 
+    // Meminta satuan hasil produksi.
+    let satuanProduksi = "";
+
+    while (satuanProduksi.trim() === "") {
+        satuanProduksi = await tanya(
+            "Satuan hasil produk (contoh: porsi/potong/bungkus/botol): "
+        );
+
+        if (satuanProduksi.trim() === "") {
+            console.log("Satuan produksi tidak boleh kosong.");
+        }
+    }
+
+    // Meminta pilihan persentase keuntungan.
     console.log("\n--- Pilihan Keuntungan ---");
     console.log("1. Keuntungan 20%");
     console.log("2. Keuntungan 30%");
     console.log("3. Keuntungan 50%");
 
     let pilihanKeuntungan = 0;
-    let pilihanKeuntunganValid: boolean = false;
+    let pilihanKeuntunganValid = false;
 
     while (!pilihanKeuntunganValid) {
         pilihanKeuntungan = await inputAngka("Pilih keuntungan (1/2/3): ");
 
-        if (pilihanKeuntungan === 1 || pilihanKeuntungan === 2 || pilihanKeuntungan === 3) {
+        if (
+            pilihanKeuntungan === 1 ||
+            pilihanKeuntungan === 2 ||
+            pilihanKeuntungan === 3
+        ) {
             pilihanKeuntunganValid = true;
         } else {
             console.log("Pilihan tidak valid. Pilih 1, 2, atau 3.");
@@ -337,54 +433,92 @@ async function main(): Promise<void> {
         case 1:
             keuntungan = 20;
             break;
-
         case 2:
             keuntungan = 30;
             break;
-
         case 3:
             keuntungan = 50;
             break;
-
         default:
             keuntungan = 20;
             break;
     }
 
-    const totalBiayaProduksi = totalBiayaKomponen + biayaTakTerduga;
-    const hppPerProduk = totalBiayaProduksi / jumlahProduksi;
-    const hargaSebelumPembulatan = hppPerProduk * (1 + keuntungan / 100);
+    // Menghitung total biaya produksi.
+    const totalBiayaProduksi =
+        totalBiayaKomponen + biayaTakTerduga;
 
+    // Menghitung HPP per produk.
+    const hppPerProduk = totalBiayaProduksi / jumlahProduksi;
+
+    // Menghitung harga jual sebelum pembulatan.
+    const hargaSebelumPembulatan =
+        hppPerProduk * (1 + keuntungan / 100);
+
+    // Membulatkan harga jual ke atas dengan kelipatan Rp500.
     const sisaPembulatan = hargaSebelumPembulatan % 500;
+
     const hargaJual = sisaPembulatan === 0
         ? hargaSebelumPembulatan
         : hargaSebelumPembulatan + (500 - sisaPembulatan);
 
+    // Membuat objek produk beserta seluruh hasil perhitungan.
+    const produkBaru: Produk = {
+        id: idProduk,
+        nama: namaProduk.trim(),
+        daftarKomponen: daftarKomponen,
+        totalBiayaKomponen: totalBiayaKomponen,
+        biayaTakTerduga: biayaTakTerduga,
+        jumlahProduksi: jumlahProduksi,
+        satuanProduksi: satuanProduksi.trim(),
+        keuntungan: keuntungan,
+        hppPerProduk: hppPerProduk,
+        hargaJual: hargaJual,
+        aktif: true,
+    };
+
+    // Menyimpan produk baru ke dalam daftar produk.
+    daftarProduk.push(produkBaru);
+
+    // Menampilkan laporan hasil perhitungan HPP.
     console.log("\n================================================");
     console.log("              LAPORAN HPP PRODUK");
     console.log("================================================");
-    console.log(`Nama produk                 : ${namaProduk}`);
+    console.log(`ID produk                   : ${produkBaru.id}`);
+    console.log(`Nama produk                 : ${produkBaru.nama}`);
 
     console.log("\nRINCIAN BAHAN DAN KOMPONEN");
 
-    for (const komponen of daftarKomponen) {
+    for (const komponen of produkBaru.daftarKomponen) {
         console.log(
-            `- ${komponen.nama}: ${formatJumlah(komponen.jumlahPakai, komponen.satuanPakai)} digunakan, biaya ${rupiah(komponen.biaya)}, sisa ${formatJumlah(komponen.sisa, komponen.satuanSisa)}`
+            `- ${komponen.nama}: ${formatJumlah(
+                komponen.jumlahPakai,
+                komponen.satuanPakai
+            )} digunakan, biaya ${rupiah(
+                komponen.biaya
+            )}, sisa ${formatJumlah(
+                komponen.sisa,
+                komponen.satuanSisa
+            )}`
         );
     }
 
     console.log(`\nTotal biaya bahan/komponen  : ${rupiah(totalBiayaKomponen)}`);
     console.log(`Biaya tak terduga           : ${rupiah(biayaTakTerduga)}`);
-    console.log(`Total biaya produksi       : ${rupiah(totalBiayaProduksi)}`);
-    console.log(`Jumlah hasil produksi      : ${jumlahProduksi} ${satuanProduksi}`);
-    console.log(`HPP per ${satuanProduksi}             : ${rupiah(hppPerProduk)}`);
-    console.log(`Keuntungan yang dipilih    : ${keuntungan}%`);
-    console.log(`Harga sebelum pembulatan   : ${rupiah(hargaSebelumPembulatan)}`);
-    console.log(`Harga jual yang disarankan : ${rupiah(hargaJual)}`);
+    console.log(`Total biaya produksi        : ${rupiah(totalBiayaProduksi)}`);
+    console.log(`Jumlah hasil produksi       : ${jumlahProduksi} ${satuanProduksi}`);
+    console.log(`HPP per ${satuanProduksi}              : ${rupiah(hppPerProduk)}`);
+    console.log(`Keuntungan yang dipilih     : ${keuntungan}%`);
+    console.log(`Harga sebelum pembulatan    : ${rupiah(hargaSebelumPembulatan)}`);
+    console.log(`Harga jual yang disarankan  : ${rupiah(hargaJual)}`);
     console.log("Catatan: harga dibulatkan ke atas.");
     console.log("================================================");
+    console.log("Produk berhasil disimpan ke daftar produk!");
 }
 
+// ==================================================
+// MENU UTAMA
+// ==================================================
 
 async function menuUtama(): Promise<void> {
     let pilihan = "";
@@ -402,23 +536,30 @@ async function menuUtama(): Promise<void> {
 
         switch (pilihan) {
             case "1":
-                console.log("Menu Tambah Produk dipilih.");
+                // Menjalankan proses Create.
+                await tambahProduk();
                 break;
+
             case "2":
                 console.log("Menu Lihat Daftar Produk dipilih.");
                 break;
+
             case "3":
                 console.log("Menu Ubah Data Produk dipilih.");
                 break;
+
             case "4":
                 console.log("Menu Hapus Data Produk dipilih.");
                 break;
+
             case "5":
                 console.log("Menu Cari Produk dipilih.");
                 break;
+
             case "6":
                 console.log("Program selesai. Terima kasih!");
                 break;
+
             default:
                 console.log("Pilihan tidak valid. Silakan pilih 1-6.");
                 break;
@@ -426,6 +567,7 @@ async function menuUtama(): Promise<void> {
     }
 }
 
+// Menjalankan menu utama dan menutup terminal setelah program selesai.
 menuUtama()
     .catch((error: unknown) => {
         console.error("Terjadi kesalahan:", error);
