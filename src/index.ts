@@ -18,6 +18,7 @@ type Komponen = {
 
 // Menyimpan data setiap produk.
 type Produk = {
+    id: number; // Menyimpan ID unik setiap produk.
     nama: string;
     daftarKomponen: Komponen[];
     totalBiayaKomponen: number;
@@ -31,6 +32,7 @@ type Produk = {
 
 // Menyimpan seluruh produk selama program berjalan.
 const daftarProduk: Produk[] = [];
+let idTerakhir = 0; // Menyimpan ID terakhir yang digunakan.
 
 // Menyimpan seluruh komponen yang dimasukkan pengguna.
 const daftarKomponen: Komponen[] = [];
@@ -170,8 +172,35 @@ function formatJumlah(jumlah: number, satuan: string): string {
     return `${Number(jumlah.toFixed(3))} ${satuan}`;
 }
 
+// Fungsi untuk menampilkan seluruh daftar produk.
+function tampilkanDaftarProduk(): void {
+    console.log("\n========== DAFTAR PRODUK ==========");
+
+    // Memeriksa apakah belum ada produk.
+    if (daftarProduk.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    // Menampilkan setiap produk yang tersimpan.
+    for (const produk of daftarProduk) {
+        console.log("-----------------------------------");
+        console.log(`ID Produk          : ${produk.id}`);
+        console.log(`Nama Produk        : ${produk.nama}`);
+        console.log(`Total Biaya        : ${rupiah(produk.totalBiayaKomponen + produk.biayaTakTerduga)}`);
+        console.log(`Jumlah Produksi    : ${produk.jumlahProduksi} ${produk.satuanProduksi}`);
+        console.log(`HPP per Produk     : ${rupiah(produk.hppPerProduk)}`);
+        console.log(`Harga Jual         : ${rupiah(produk.hargaJual)}`);
+    }
+
+    console.log("===================================");
+}
+
 // Fungsi utama yang menjalankan seluruh proses kalkulator HPP.
 async function main(): Promise<void> {
+    // Mengosongkan data bahan untuk produk baru.
+    daftarKomponen.length = 0;
+    totalBiayaKomponen = 0;
     console.log("================================================");
     console.log("          KALKULATOR HARGA POKOK PRODUK");
     console.log("================================================");
@@ -383,8 +412,155 @@ async function main(): Promise<void> {
     console.log(`Harga jual yang disarankan : ${rupiah(hargaJual)}`);
     console.log("Catatan: harga dibulatkan ke atas.");
     console.log("================================================");
+
+// Menyimpan data produk ke dalam daftar produk.
+idTerakhir++;
+
+const produkBaru: Produk = {
+    id: idTerakhir,
+    nama: namaProduk,
+    daftarKomponen: [...daftarKomponen],
+    totalBiayaKomponen: totalBiayaKomponen,
+    biayaTakTerduga: biayaTakTerduga,
+    jumlahProduksi: jumlahProduksi,
+    satuanProduksi: satuanProduksi,
+    keuntungan: keuntungan,
+    hppPerProduk: hppPerProduk,
+    hargaJual: hargaJual
+};
+
+    daftarProduk.push(produkBaru);
+
+    console.log("Produk berhasil disimpan!");
 }
 
+
+// Fungsi untuk mengubah data produk.
+async function ubahDataProduk(): Promise<void> {
+    console.log("\n========== UBAH DATA PRODUK ==========");
+
+    if (daftarProduk.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    const idInput = await tanya("Masukkan ID produk: ");
+    const id = Number(idInput);
+    const produk = daftarProduk.find((item) => item.id === id);
+
+    if (!produk) {
+        console.log("Produk tidak ditemukan.");
+        return;
+    }
+
+    console.log(`Nama produk saat ini: ${produk.nama}`);
+    const namaBaru = await tanya("Masukkan nama baru (Enter jika tetap): ");
+
+    if (namaBaru.trim() !== "") {
+        produk.nama = namaBaru.trim();
+    }
+
+    console.log(`Jumlah produksi saat ini: ${produk.jumlahProduksi}`);
+    const jumlahBaru = await tanya("Masukkan jumlah produksi baru (Enter jika tetap): ");
+
+    if (jumlahBaru.trim() !== "") {
+        const jumlah = Number(jumlahBaru);
+
+        if (!Number.isFinite(jumlah) || jumlah <= 0) {
+            console.log("Jumlah produksi tidak valid.");
+            return;
+        }
+
+        produk.jumlahProduksi = jumlah;
+    }
+
+    const keuntunganBaru = await tanya("Masukkan keuntungan baru (%) (Enter jika tetap): ");
+
+    if (keuntunganBaru.trim() !== "") {
+        const keuntungan = Number(keuntunganBaru);
+
+        if (!Number.isFinite(keuntungan) || keuntungan < 0) {
+            console.log("Persentase keuntungan tidak valid.");
+            return;
+        }
+
+        produk.keuntungan = keuntungan;
+    }
+
+    const totalBiaya = produk.totalBiayaKomponen + produk.biayaTakTerduga;
+    produk.hppPerProduk = totalBiaya / produk.jumlahProduksi;
+
+    const hargaSebelumPembulatan =
+        produk.hppPerProduk * (1 + produk.keuntungan / 100);
+
+    const sisaPembulatan = hargaSebelumPembulatan % 500;
+
+    produk.hargaJual = sisaPembulatan === 0
+        ? hargaSebelumPembulatan
+        : hargaSebelumPembulatan + (500 - sisaPembulatan);
+
+    console.log("Data produk berhasil diperbarui!");
+}
+// Fungsi untuk menghapus produk.
+async function hapusDataProduk(): Promise<void> {
+    console.log("\n========== HAPUS DATA PRODUK ==========");
+
+    if (daftarProduk.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    const idInput = await tanya("Masukkan ID produk yang ingin dihapus: ");
+    const id = Number(idInput);
+
+    const index = daftarProduk.findIndex((produk) => produk.id === id);
+
+    if (index === -1) {
+        console.log("Produk tidak ditemukan.");
+        return;
+    }
+
+    const konfirmasi = await tanya("Yakin ingin menghapus produk ini? (y/n): ");
+
+    if (konfirmasi.toLowerCase() === "y") {
+        daftarProduk.splice(index, 1);
+        console.log("Produk berhasil dihapus!");
+    } else {
+        console.log("Penghapusan dibatalkan.");
+    }
+}
+// Fungsi untuk mencari produk berdasarkan nama.
+async function cariProduk(): Promise<void> {
+    console.log("\n========== CARI PRODUK ==========");
+
+    if (daftarProduk.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    const kataKunci = await tanya("Masukkan nama produk yang dicari: ");
+
+    const hasilPencarian = daftarProduk.filter((produk) =>
+        produk.nama.toLowerCase().includes(kataKunci.toLowerCase().trim())
+    );
+
+    if (hasilPencarian.length === 0) {
+        console.log("Produk tidak ditemukan.");
+        return;
+    }
+
+    console.log("\nHasil pencarian:");
+
+    for (const produk of hasilPencarian) {
+        console.log("-----------------------------------");
+        console.log(`ID Produk       : ${produk.id}`);
+        console.log(`Nama Produk     : ${produk.nama}`);
+        console.log(`HPP per Produk  : ${rupiah(produk.hppPerProduk)}`);
+        console.log(`Harga Jual      : ${rupiah(produk.hargaJual)}`);
+    }
+
+    console.log("===================================");
+}
 
 async function menuUtama(): Promise<void> {
     let pilihan = "";
@@ -402,19 +578,19 @@ async function menuUtama(): Promise<void> {
 
         switch (pilihan) {
             case "1":
-                console.log("Menu Tambah Produk dipilih.");
+                await main();
                 break;
             case "2":
-                console.log("Menu Lihat Daftar Produk dipilih.");
+                tampilkanDaftarProduk();
                 break;
             case "3":
-                console.log("Menu Ubah Data Produk dipilih.");
+                await ubahDataProduk();
                 break;
             case "4":
-                console.log("Menu Hapus Data Produk dipilih.");
+                await hapusDataProduk();
                 break;
             case "5":
-                console.log("Menu Cari Produk dipilih.");
+                await cariProduk();
                 break;
             case "6":
                 console.log("Program selesai. Terima kasih!");
