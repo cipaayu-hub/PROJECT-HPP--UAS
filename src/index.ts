@@ -23,6 +23,7 @@ type Produk = {
     daftarKomponen: Komponen[];
     totalBiayaKomponen: number;
     biayaTakTerduga: number;
+    totalBiayaProduksi: number;
     jumlahProduksi: number;
     satuanProduksi: string;
     keuntungan: number;
@@ -181,6 +182,16 @@ function formatJumlah(jumlah: number, satuan: string): string {
     return `${Number(jumlah.toFixed(3))} ${satuan}`;
 }
 
+// Fungsi untuk membulatkan harga jual ke atas dengan kelipatan Rp500.
+function hitungHargaJual(hpp: number, keuntungan: number): number {
+    const hargaSebelumPembulatan = hpp * (1 + keuntungan / 100);
+    const sisaPembulatan = hargaSebelumPembulatan % 500;
+
+    return sisaPembulatan === 0
+        ? hargaSebelumPembulatan
+        : hargaSebelumPembulatan + (500 - sisaPembulatan);
+}
+
 // ==================================================
 // FUNGSI CREATE / TAMBAH PRODUK
 // ==================================================
@@ -212,7 +223,6 @@ async function tambahProduk(): Promise<void> {
 
     let tambahKomponen = true;
 
-    // Memulai proses input komponen.
     while (tambahKomponen) {
         console.log("\n--- Input Bahan atau Komponen ---");
 
@@ -451,16 +461,11 @@ async function tambahProduk(): Promise<void> {
     // Menghitung HPP per produk.
     const hppPerProduk = totalBiayaProduksi / jumlahProduksi;
 
-    // Menghitung harga jual sebelum pembulatan.
+    // Menghitung harga jual.
     const hargaSebelumPembulatan =
         hppPerProduk * (1 + keuntungan / 100);
 
-    // Membulatkan harga jual ke atas dengan kelipatan Rp500.
-    const sisaPembulatan = hargaSebelumPembulatan % 500;
-
-    const hargaJual = sisaPembulatan === 0
-        ? hargaSebelumPembulatan
-        : hargaSebelumPembulatan + (500 - sisaPembulatan);
+    const hargaJual = hitungHargaJual(hppPerProduk, keuntungan);
 
     // Membuat objek produk beserta seluruh hasil perhitungan.
     const produkBaru: Produk = {
@@ -469,6 +474,7 @@ async function tambahProduk(): Promise<void> {
         daftarKomponen: daftarKomponen,
         totalBiayaKomponen: totalBiayaKomponen,
         biayaTakTerduga: biayaTakTerduga,
+        totalBiayaProduksi: totalBiayaProduksi,
         jumlahProduksi: jumlahProduksi,
         satuanProduksi: satuanProduksi.trim(),
         keuntungan: keuntungan,
@@ -517,6 +523,201 @@ async function tambahProduk(): Promise<void> {
 }
 
 // ==================================================
+// FUNGSI READ / MENAMPILKAN DAFTAR PRODUK
+// ==================================================
+
+function tampilkanDaftarProduk(): void {
+    console.log("\n========== DAFTAR PRODUK ==========");
+
+    const produkAktif = daftarProduk.filter(
+        (produk) => produk.aktif
+    );
+
+    if (produkAktif.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    for (const produk of produkAktif) {
+        console.log("-----------------------------------");
+        console.log(`ID Produk          : ${produk.id}`);
+        console.log(`Nama Produk        : ${produk.nama}`);
+        console.log(`Total Biaya        : ${rupiah(produk.totalBiayaProduksi)}`);
+        console.log(`Jumlah Produksi    : ${produk.jumlahProduksi} ${produk.satuanProduksi}`);
+        console.log(`HPP per Produk     : ${rupiah(produk.hppPerProduk)}`);
+        console.log(`Harga Jual         : ${rupiah(produk.hargaJual)}`);
+    }
+
+    console.log("===================================");
+}
+
+// ==================================================
+// FUNGSI UPDATE / MENGUBAH DATA PRODUK
+// ==================================================
+
+async function ubahDataProduk(): Promise<void> {
+    console.log("\n========== UBAH DATA PRODUK ==========");
+
+    const produkAktif = daftarProduk.filter(
+        (produk) => produk.aktif
+    );
+
+    if (produkAktif.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    const idInput = await tanya("Masukkan ID produk: ");
+    const id = idInput.trim().toUpperCase();
+
+    const produk = daftarProduk.find(
+        (item) => item.id.toUpperCase() === id && item.aktif
+    );
+
+    if (!produk) {
+        console.log("Produk tidak ditemukan.");
+        return;
+    }
+
+    console.log(`Nama produk saat ini: ${produk.nama}`);
+    const namaBaru = await tanya("Masukkan nama baru (Enter jika tetap): ");
+
+    if (namaBaru.trim() !== "") {
+        produk.nama = namaBaru.trim();
+    }
+
+    console.log(`Jumlah produksi saat ini: ${produk.jumlahProduksi}`);
+    const jumlahBaru = await tanya("Masukkan jumlah produksi baru (Enter jika tetap): ");
+
+    if (jumlahBaru.trim() !== "") {
+        const jumlah = Number(jumlahBaru.replace(",", "."));
+
+        if (!Number.isFinite(jumlah) || jumlah <= 0) {
+            console.log("Jumlah produksi tidak valid.");
+            return;
+        }
+
+        produk.jumlahProduksi = jumlah;
+    }
+
+    const keuntunganBaru = await tanya(
+        "Masukkan keuntungan baru (%) (Enter jika tetap): "
+    );
+
+    if (keuntunganBaru.trim() !== "") {
+        const keuntungan = Number(keuntunganBaru.replace(",", "."));
+
+        if (!Number.isFinite(keuntungan) || keuntungan < 0) {
+            console.log("Persentase keuntungan tidak valid.");
+            return;
+        }
+
+        produk.keuntungan = keuntungan;
+    }
+
+    // Memperbarui total biaya dan HPP setelah perubahan data.
+    produk.totalBiayaProduksi =
+        produk.totalBiayaKomponen + produk.biayaTakTerduga;
+
+    produk.hppPerProduk =
+        produk.totalBiayaProduksi / produk.jumlahProduksi;
+
+    produk.hargaJual = hitungHargaJual(
+        produk.hppPerProduk,
+        produk.keuntungan
+    );
+
+    console.log("Data produk berhasil diperbarui!");
+}
+
+// ==================================================
+// FUNGSI DELETE / MENGHAPUS PRODUK
+// ==================================================
+
+async function hapusDataProduk(): Promise<void> {
+    console.log("\n========== HAPUS DATA PRODUK ==========");
+
+    const produkAktif = daftarProduk.filter(
+        (produk) => produk.aktif
+    );
+
+    if (produkAktif.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    const idInput = await tanya(
+        "Masukkan ID produk yang ingin dihapus: "
+    );
+
+    const id = idInput.trim().toUpperCase();
+
+    const produk = daftarProduk.find(
+        (item) => item.id.toUpperCase() === id && item.aktif
+    );
+
+    if (!produk) {
+        console.log("Produk tidak ditemukan.");
+        return;
+    }
+
+    const konfirmasi = await tanya(
+        "Yakin ingin menghapus produk ini? (y/n): "
+    );
+
+    if (konfirmasi.toLowerCase() === "y") {
+        produk.aktif = false;
+        console.log("Produk berhasil dihapus!");
+    } else {
+        console.log("Penghapusan dibatalkan.");
+    }
+}
+
+// ==================================================
+// FUNGSI SEARCH / MENCARI PRODUK
+// ==================================================
+
+async function cariProduk(): Promise<void> {
+    console.log("\n========== CARI PRODUK ==========");
+
+    const produkAktif = daftarProduk.filter(
+        (produk) => produk.aktif
+    );
+
+    if (produkAktif.length === 0) {
+        console.log("Belum ada produk yang tersimpan.");
+        return;
+    }
+
+    const kataKunci = (
+        await tanya("Masukkan nama atau ID produk yang dicari: ")
+    ).trim().toLowerCase();
+
+    const hasilPencarian = produkAktif.filter(
+        (produk) =>
+            produk.nama.toLowerCase().includes(kataKunci) ||
+            produk.id.toLowerCase().includes(kataKunci)
+    );
+
+    if (hasilPencarian.length === 0) {
+        console.log("Produk tidak ditemukan.");
+        return;
+    }
+
+    console.log("\nHasil pencarian:");
+
+    for (const produk of hasilPencarian) {
+        console.log("-----------------------------------");
+        console.log(`ID Produk       : ${produk.id}`);
+        console.log(`Nama Produk     : ${produk.nama}`);
+        console.log(`HPP per Produk  : ${rupiah(produk.hppPerProduk)}`);
+        console.log(`Harga Jual      : ${rupiah(produk.hargaJual)}`);
+    }
+
+    console.log("===================================");
+}
+
+// ==================================================
 // MENU UTAMA
 // ==================================================
 
@@ -536,24 +737,23 @@ async function menuUtama(): Promise<void> {
 
         switch (pilihan) {
             case "1":
-                // Menjalankan proses Create.
                 await tambahProduk();
                 break;
 
             case "2":
-                console.log("Menu Lihat Daftar Produk dipilih.");
+                tampilkanDaftarProduk();
                 break;
 
             case "3":
-                console.log("Menu Ubah Data Produk dipilih.");
+                await ubahDataProduk();
                 break;
 
             case "4":
-                console.log("Menu Hapus Data Produk dipilih.");
+                await hapusDataProduk();
                 break;
 
             case "5":
-                console.log("Menu Cari Produk dipilih.");
+                await cariProduk();
                 break;
 
             case "6":
