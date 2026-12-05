@@ -187,7 +187,8 @@ function tampilkanDaftarProduk(): void {
     }
 
     // Menampilkan setiap produk yang tersimpan.
-    for (const produk of daftarProduk) {
+    for (let i = 0; i < daftarProduk.length; i++) {
+    const produk = daftarProduk[i]!;
         console.log("-----------------------------------");
         console.log(`ID Produk          : ${produk.id}`);
         console.log(`Nama Produk        : ${produk.nama}`);
@@ -225,15 +226,10 @@ async function tampilkanDetailProduk(): Promise<void> {
         return;
     }
 
-    // Memeriksa apakah produk masih aktif.
-        if (!produk.statusAktif) {
-        console.log("Produk sudah berstatus nonaktif.");
-        return;
-    }
-
     // Menampilkan detail produk.
     console.log(`ID Produk       : ${produk.id}`);
     console.log(`Nama Produk     : ${produk.nama}`);
+    console.log(`Status Produk   : ${produk.statusAktif ? "Aktif" : "Tidak Aktif"}`);
 
     console.log("\nRincian Bahan/Komponen:");
 
@@ -511,6 +507,22 @@ async function ubahDataProduk(): Promise<void> {
         return;
     }
 
+// Mengubah status aktif produk.
+console.log("\nStatus Produk:");
+console.log("1. Aktif");
+console.log("2. Tidak Aktif");
+
+const statusBaru = await tanya("Pilih status baru (Enter jika tetap): ");
+
+if (statusBaru === "1") {
+    produk.statusAktif = true;
+} else if (statusBaru === "2") {
+    produk.statusAktif = false;
+} else if (statusBaru !== "") {
+    console.log("Pilihan status tidak valid.");
+    return;
+}
+
     console.log(`Nama produk saat ini: ${produk.nama}`);
     const namaBaru = await tanya("Masukkan nama baru (Enter jika tetap): ");
 
@@ -540,13 +552,13 @@ async function ubahDataProduk(): Promise<void> {
     if (biayaBaru.trim() !== "") {
         const biaya = Number(biayaBaru);
 
-    if (!Number.isFinite(biaya) || biaya < 0) {
-        console.log("Biaya tak terduga tidak valid.");
-        return;
-    }
+        if (!Number.isFinite(biaya) || biaya < 0) {
+            console.log("Biaya tak terduga tidak valid.");
+            return;
+        }
 
-    produk.biayaTakTerduga = biaya;
-}
+        produk.biayaTakTerduga = biaya;
+    }
 
     const keuntunganBaru = await tanya("Masukkan keuntungan baru (%) (Enter jika tetap): ");
 
@@ -605,7 +617,8 @@ async function hapusDataProduk(): Promise<void> {
     }
 }
 
-// Fungsi untuk mencari produk berdasarkan nama.
+
+// Fungsi untuk mencari produk berdasarkan nama dan status.
 async function cariProduk(): Promise<void> {
     console.log("\n========== CARI PRODUK ==========");
 
@@ -616,10 +629,38 @@ async function cariProduk(): Promise<void> {
 
     const kataKunci = await tanya("Masukkan nama produk yang dicari: ");
 
-    const hasilPencarian = daftarProduk.filter((produk) =>
-        produk.nama.toLowerCase().includes(kataKunci.toLowerCase().trim())
-    );
+    // Memilih filter status produk.
+    console.log("\nFilter Status Produk:");
+    console.log("1. Semua Status");
+    console.log("2. Aktif");
+    console.log("3. Tidak Aktif");
 
+    const pilihanStatus = await tanya("Pilih filter status (1-3): ");
+
+    // Memeriksa pilihan filter.
+    if (!["1", "2", "3"].includes(pilihanStatus)) {
+        console.log("Pilihan filter tidak valid.");
+        return;
+    }
+
+    // Mencari produk berdasarkan nama dan status.
+    const hasilPencarian = daftarProduk.filter((produk) => {
+        const cocokNama = produk.nama.toLowerCase().includes(
+            kataKunci.toLowerCase().trim()
+        );
+
+        const cocokStatus =
+            pilihanStatus === "1" ||
+            (pilihanStatus === "2" && produk.statusAktif === true) ||
+            (pilihanStatus === "3" && produk.statusAktif === false);
+
+        return cocokNama && cocokStatus;
+    });
+
+    // Menampilkan jumlah hasil pencarian.
+    console.log(`\nJumlah hasil pencarian: ${hasilPencarian.length}`);
+
+    // Memeriksa apakah produk ditemukan.
     if (hasilPencarian.length === 0) {
         console.log("Produk tidak ditemukan.");
         return;
@@ -633,11 +674,11 @@ async function cariProduk(): Promise<void> {
         console.log(`Nama Produk     : ${produk.nama}`);
         console.log(`HPP per Produk  : ${rupiah(produk.hppPerProduk)}`);
         console.log(`Harga Jual      : ${rupiah(produk.hargaJual)}`);
+        console.log(`Status Produk   : ${produk.statusAktif ? "Aktif" : "Tidak Aktif"}`);
     }
 
     console.log("===================================");
 }
-
 
 async function menuUtama(): Promise<void> {
     let pilihan = "";
