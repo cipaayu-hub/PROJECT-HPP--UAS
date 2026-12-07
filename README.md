@@ -5,9 +5,9 @@ Program Kalkulator Harga Pokok Produk berbasis TypeScript untuk menghitung biaya
 
 | No. | Nama | NIM | Username GitHub |
 |---|---|---|---|
-| 1 | Cindai Legit Batari | 263140701111046 | @legitbatari-gif |
-| 2 | Hafizha Zahwa Putri | 263140701111050 | @hafizhazahwa |
-| 3 | Shifa Ayu Sabila | 263140701111037 | @cipaayu-hub |
+| 1 | Cindai Legit Batari | 263140701111046 | @legitbatari-gif | https://github.com/cipaayu-hub/PROJECT-HPP--UAS/pull/12
+| 2 | Hafizha Zahwa Putri | 263140701111050 | @hafizhazahwa | https://github.com/cipaayu-hub/PROJECT-HPP--UAS/pull/14
+| 3 | Shifa Ayu Sabila | 263140701111037 | @cipaayu-hub | https://github.com/cipaayu-hub/PROJECT-HPP--UAS/pull/15
 
 ### Pembagian Tugas
 
