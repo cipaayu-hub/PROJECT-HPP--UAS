@@ -176,6 +176,18 @@ function formatJumlah(jumlah: number, satuan: string): string {
     return `${Number(jumlah.toFixed(3))} ${satuan}`;
 }
 
+// Fungsi untuk menghitung harga jual yang dibulatkan ke atas ke kelipatan Rp500.
+function hitungHargaJual(hpp: number, keuntungan: number): number {
+    const hargaSebelumPembulatan = hpp * (1 + keuntungan / 100);
+    const sisaPembulatan = hargaSebelumPembulatan % 500;
+
+    if (sisaPembulatan === 0) {
+        return hargaSebelumPembulatan;
+    }
+
+    return hargaSebelumPembulatan + (500 - sisaPembulatan);
+}
+
 // Fungsi untuk menampilkan seluruh daftar produk.
 function tampilkanDaftarProduk(): void {
     console.log("\n========== DAFTAR PRODUK ==========");
@@ -188,7 +200,7 @@ function tampilkanDaftarProduk(): void {
 
     // Menampilkan setiap produk yang tersimpan.
     for (let i = 0; i < daftarProduk.length; i++) {
-    const produk = daftarProduk[i]!;
+        const produk = daftarProduk[i]!;
         console.log("-----------------------------------");
         console.log(`ID Produk          : ${produk.id}`);
         console.log(`Nama Produk        : ${produk.nama}`);
@@ -216,9 +228,7 @@ async function tampilkanDetailProduk(): Promise<void> {
     const idInput = await tanya("Masukkan ID produk: ");
     const id = Number(idInput);
 
-    const produk = daftarProduk.find(
-    (item) => item.id === id
-    );
+    const produk = daftarProduk.find((item) => item.id === id);
 
     // Memeriksa apakah produk ditemukan.
     if (!produk) {
@@ -246,8 +256,8 @@ async function tampilkanDetailProduk(): Promise<void> {
     console.log(`Harga Jual      : ${rupiah(produk.hargaJual)}`);
 }
 
-// Fungsi utama yang menjalankan seluruh proses kalkulator HPP.
-async function main(): Promise<void> {
+// Fungsi untuk menambah produk baru dan menghitung HPP-nya (Create).
+async function tambahProduk(): Promise<void> {
     // Mengosongkan data bahan untuk produk baru.
     daftarKomponen.length = 0;
     totalBiayaKomponen = 0;
@@ -255,7 +265,16 @@ async function main(): Promise<void> {
     console.log("          KALKULATOR HARGA POKOK PRODUK");
     console.log("================================================");
 
-    const namaProduk = await tanya("Nama produk: ");
+    // Meminta nama produk sampai tidak kosong.
+    let namaProduk = "";
+
+    while (namaProduk === "") {
+        namaProduk = await tanya("Nama produk: ");
+
+        if (namaProduk === "") {
+            console.log("Nama produk tidak boleh kosong.");
+        }
+    }
 
     let tambahKomponen: boolean = true;
 
@@ -393,7 +412,17 @@ async function main(): Promise<void> {
     }
 
     const jumlahProduksi = await inputPositif("Jumlah produk yang dihasilkan dalam satu batch: ");
-    const satuanProduksi = await tanya("Satuan hasil produk (contoh: porsi/potong/bungkus/botol): ");
+
+    // Meminta satuan hasil produk sampai tidak kosong.
+    let satuanProduksi = "";
+
+    while (satuanProduksi === "") {
+        satuanProduksi = await tanya("Satuan hasil produk (contoh: porsi/potong/bungkus/botol): ");
+
+        if (satuanProduksi === "") {
+            console.log("Satuan hasil produk tidak boleh kosong.");
+        }
+    }
 
     console.log("\n--- Pilihan Keuntungan ---");
     console.log("1. Keuntungan 20%");
@@ -436,11 +465,7 @@ async function main(): Promise<void> {
     const totalBiayaProduksi = totalBiayaKomponen + biayaTakTerduga;
     const hppPerProduk = totalBiayaProduksi / jumlahProduksi;
     const hargaSebelumPembulatan = hppPerProduk * (1 + keuntungan / 100);
-
-    const sisaPembulatan = hargaSebelumPembulatan % 500;
-    const hargaJual = sisaPembulatan === 0
-        ? hargaSebelumPembulatan
-        : hargaSebelumPembulatan + (500 - sisaPembulatan);
+    const hargaJual = hitungHargaJual(hppPerProduk, keuntungan);
 
     console.log("\n================================================");
     console.log("              LAPORAN HPP PRODUK");
@@ -466,22 +491,22 @@ async function main(): Promise<void> {
     console.log("Catatan: harga dibulatkan ke atas.");
     console.log("================================================");
 
-// Menyimpan data produk ke dalam daftar produk.
-idTerakhir++;
+    // Menyimpan data produk ke dalam daftar produk.
+    idTerakhir++;
 
-const produkBaru: Produk = {
-    id: idTerakhir,
-    nama: namaProduk,
-    daftarKomponen: [...daftarKomponen],
-    totalBiayaKomponen: totalBiayaKomponen,
-    biayaTakTerduga: biayaTakTerduga,
-    jumlahProduksi: jumlahProduksi,
-    satuanProduksi: satuanProduksi,
-    keuntungan: keuntungan,
-    hppPerProduk: hppPerProduk,
-    hargaJual: hargaJual,
-    statusAktif: true
-};
+    const produkBaru: Produk = {
+        id: idTerakhir,
+        nama: namaProduk,
+        daftarKomponen: [...daftarKomponen],
+        totalBiayaKomponen: totalBiayaKomponen,
+        biayaTakTerduga: biayaTakTerduga,
+        jumlahProduksi: jumlahProduksi,
+        satuanProduksi: satuanProduksi,
+        keuntungan: keuntungan,
+        hppPerProduk: hppPerProduk,
+        hargaJual: hargaJual,
+        statusAktif: true
+    };
 
     daftarProduk.push(produkBaru);
 
@@ -489,10 +514,11 @@ const produkBaru: Produk = {
 }
 
 
-// Fungsi untuk mengubah data produk.
+// Fungsi untuk mengubah data produk berdasarkan ID.
 async function ubahDataProduk(): Promise<void> {
     console.log("\n========== UBAH DATA PRODUK ==========");
 
+    // Memeriksa apakah belum ada produk.
     if (daftarProduk.length === 0) {
         console.log("Belum ada produk yang tersimpan.");
         return;
@@ -502,88 +528,98 @@ async function ubahDataProduk(): Promise<void> {
     const id = Number(idInput);
     const produk = daftarProduk.find((item) => item.id === id);
 
+    // Memeriksa apakah produk ditemukan.
     if (!produk) {
         console.log("Produk tidak ditemukan.");
         return;
     }
 
-// Mengubah status aktif produk.
-console.log("\nStatus Produk:");
-console.log("1. Aktif");
-console.log("2. Tidak Aktif");
+    // Data baru ditampung dulu agar data lama tidak berubah jika ada input yang salah.
+    let statusBaru: boolean = produk.statusAktif;
+    let namaBaru = produk.nama;
+    let jumlahBaru = produk.jumlahProduksi;
+    let biayaBaru = produk.biayaTakTerduga;
+    let keuntunganBaru = produk.keuntungan;
 
-const statusBaru = await tanya("Pilih status baru (Enter jika tetap): ");
+    // Mengubah status aktif produk.
+    console.log(`\nStatus produk saat ini: ${produk.statusAktif ? "Aktif" : "Tidak Aktif"}`);
+    console.log("1. Aktif");
+    console.log("2. Tidak Aktif");
 
-if (statusBaru === "1") {
-    produk.statusAktif = true;
-} else if (statusBaru === "2") {
-    produk.statusAktif = false;
-} else if (statusBaru !== "") {
-    console.log("Pilihan status tidak valid.");
-    return;
-}
+    const inputStatus = await tanya("Pilih status baru (Enter jika tetap): ");
 
-    console.log(`Nama produk saat ini: ${produk.nama}`);
-    const namaBaru = await tanya("Masukkan nama baru (Enter jika tetap): ");
-
-    if (namaBaru.trim() !== "") {
-        produk.nama = namaBaru.trim();
+    if (inputStatus === "1") {
+        statusBaru = true;
+    } else if (inputStatus === "2") {
+        statusBaru = false;
+    } else if (inputStatus !== "") {
+        console.log("Pilihan status tidak valid. Perubahan dibatalkan.");
+        return;
     }
 
-    console.log(`Jumlah produksi saat ini: ${produk.jumlahProduksi}`);
-    const jumlahBaru = await tanya("Masukkan jumlah produksi baru (Enter jika tetap): ");
+    // Mengubah nama produk.
+    console.log(`Nama produk saat ini: ${produk.nama}`);
+    const inputNama = await tanya("Masukkan nama baru (Enter jika tetap): ");
 
-    if (jumlahBaru.trim() !== "") {
-        const jumlah = Number(jumlahBaru);
+    if (inputNama !== "") {
+        namaBaru = inputNama;
+    }
+
+    // Mengubah jumlah produksi.
+    console.log(`Jumlah produksi saat ini: ${produk.jumlahProduksi} ${produk.satuanProduksi}`);
+    const inputJumlah = await tanya("Masukkan jumlah produksi baru (Enter jika tetap): ");
+
+    if (inputJumlah !== "") {
+        const jumlah = Number(inputJumlah.replace(",", "."));
 
         if (!Number.isFinite(jumlah) || jumlah <= 0) {
-            console.log("Jumlah produksi tidak valid.");
+            console.log("Jumlah produksi tidak valid. Perubahan dibatalkan.");
             return;
         }
 
-    produk.jumlahProduksi = jumlah;
+        jumlahBaru = jumlah;
     }
 
     // Mengubah biaya tak terduga.
     console.log(`Biaya tak terduga saat ini: ${rupiah(produk.biayaTakTerduga)}`);
+    const inputBiaya = await tanya("Masukkan biaya tak terduga baru (Enter jika tetap): ");
 
-    const biayaBaru = await tanya("Masukkan biaya tak terduga baru (Enter jika tetap): ");
-
-    if (biayaBaru.trim() !== "") {
-        const biaya = Number(biayaBaru);
+    if (inputBiaya !== "") {
+        const biaya = Number(inputBiaya.replace(",", "."));
 
         if (!Number.isFinite(biaya) || biaya < 0) {
-            console.log("Biaya tak terduga tidak valid.");
+            console.log("Biaya tak terduga tidak valid. Perubahan dibatalkan.");
             return;
         }
 
-        produk.biayaTakTerduga = biaya;
+        biayaBaru = biaya;
     }
 
-    const keuntunganBaru = await tanya("Masukkan keuntungan baru (%) (Enter jika tetap): ");
+    // Mengubah persentase keuntungan.
+    console.log(`Keuntungan saat ini: ${produk.keuntungan}%`);
+    const inputKeuntungan = await tanya("Masukkan keuntungan baru (%) (Enter jika tetap): ");
 
-    if (keuntunganBaru.trim() !== "") {
-        const keuntungan = Number(keuntunganBaru);
+    if (inputKeuntungan !== "") {
+        const keuntungan = Number(inputKeuntungan.replace(",", "."));
 
         if (!Number.isFinite(keuntungan) || keuntungan < 0) {
-            console.log("Persentase keuntungan tidak valid.");
+            console.log("Persentase keuntungan tidak valid. Perubahan dibatalkan.");
             return;
         }
 
-        produk.keuntungan = keuntungan;
+        keuntunganBaru = keuntungan;
     }
 
-    const totalBiaya = produk.totalBiayaKomponen + produk.biayaTakTerduga;
-    produk.hppPerProduk = totalBiaya / produk.jumlahProduksi;
+    // Semua input valid, simpan perubahan lalu hitung ulang HPP dan harga jual.
+    produk.statusAktif = statusBaru;
+    produk.nama = namaBaru;
+    produk.jumlahProduksi = jumlahBaru;
+    produk.biayaTakTerduga = biayaBaru;
+    produk.keuntungan = keuntunganBaru;
 
-    const hargaSebelumPembulatan =
-        produk.hppPerProduk * (1 + produk.keuntungan / 100);
-
-    const sisaPembulatan = hargaSebelumPembulatan % 500;
-
-    produk.hargaJual = sisaPembulatan === 0
-        ? hargaSebelumPembulatan
-        : hargaSebelumPembulatan + (500 - sisaPembulatan);
+    const totalBiayaProduksi = produk.totalBiayaKomponen + produk.biayaTakTerduga;
+    produk.hppPerProduk = totalBiayaProduksi / produk.jumlahProduksi;
+    produk.hargaJual = hitungHargaJual(produk.hppPerProduk, produk.keuntungan);
 
     console.log("Data produk berhasil diperbarui!");
 }
@@ -616,7 +652,6 @@ async function hapusDataProduk(): Promise<void> {
         console.log("Penghapusan dibatalkan.");
     }
 }
-
 
 // Fungsi untuk mencari produk berdasarkan nama dan status.
 async function cariProduk(): Promise<void> {
@@ -697,7 +732,7 @@ async function menuUtama(): Promise<void> {
 
         switch (pilihan) {
             case "1":
-                await main();
+                await tambahProduk();
                 break;
             case "2":
                 tampilkanDaftarProduk();
